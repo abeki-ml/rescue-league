@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rescue League</title>
+<meta name="claude:search" content="A weekly game with real past pet adoption listings. Players choose one of six pet photos, watch the week pass, and win points if the pet was adopted. If not, they can give a simulated amount for pet food. Has a standings table and a page for judges with a pet checker, test results and a money calculator. Clean, photo-led design in neutral tones with one orange-red accent.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#141414);--ink:light-dark(#171717,#f2f2f2);--soft:light-dark(#5c5c5c,#a8a8a8);--line:light-dark(#e1e1e1,#333);--fill:light-dark(#f3f3f3,#212121);--mute:light-dark(#b5b5b5,#5a5a5a);--accent:light-dark(#c43c17,#f0683f);--press:light-dark(#a52f0f,#ff8460);--on:light-dark(#fff,#141414)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html{scroll-padding-top:80px;scrollbar-gutter:stable}p{text-wrap:pretty}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;min-height:100vh;display:flex;flex-direction:column;overflow-x:clip}
+.w{width:100%;max-width:1088px;margin-inline:auto;padding-inline:24px}
+h1,h2,h3,p,ul,ol,figure{margin:0}h1{font-size:40px;line-height:1.1;font-weight:700;letter-spacing:-.022em;text-wrap:balance}h2{font-size:24px;line-height:1.25;font-weight:700;letter-spacing:-.012em}h3{font-size:16px;font-weight:600}
+.soft{color:var(--soft)}.small{font-size:14px}.num{font-variant-numeric:tabular-nums}
+button,input,select{font:inherit;color:inherit}
+.btn{min-height:48px;padding:0 24px;border:1px solid var(--accent);border-radius:6px;background:var(--accent);color:var(--on);font-weight:600;cursor:pointer;transition:background .15s,border-color .15s}
+.btn:hover{background:var(--press);border-color:var(--press)}.btn:active{transform:translateY(1px)}
+.btn:disabled{background:var(--fill);border-color:var(--line);color:var(--soft);cursor:not-allowed;transform:none}
+.link{border:0;background:none;padding:0;min-height:44px;font-weight:600;cursor:pointer;text-decoration:underline;text-decoration-color:var(--mute);text-underline-offset:4px;transition:text-decoration-color .15s}.link:hover{text-decoration-color:currentColor}
+:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.ph{display:block;position:relative;background:var(--fill);border-radius:6px;overflow:hidden}
+.ph img{display:block;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .25s}.ph.ok img{opacity:1}
+.ph:not(.ok):not(.bad)::before{content:"";position:absolute;inset:0;background:var(--line);animation:wait 1.2s ease-in-out infinite alternate}@keyframes wait{from{opacity:.2}to{opacity:.9}}
+.ph.bad img{display:none}.ph.bad::after{content:"Photo not available";position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:8px;font-size:14px;color:var(--soft)}.ph.sm.bad::after{content:""}
+@media(max-width:640px){.w{padding-inline:16px}h1{font-size:30px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+header{border-bottom:1px solid var(--line)}header .w{display:flex;align-items:center;justify-content:space-between;gap:24px;min-height:64px}
+.brand{font-weight:700;font-size:18px;letter-spacing:-.01em;white-space:nowrap}
+nav{display:flex;gap:24px;align-self:stretch}nav button{border:0;background:none;padding:0;cursor:pointer;font-weight:500;color:var(--soft);box-shadow:inset 0 -2px transparent;transition:color .15s,box-shadow .15s}
+nav button:hover{color:var(--ink)}nav button[aria-current]{color:var(--ink);box-shadow:inset 0 -2px var(--ink)}
+main{flex:1;padding-block:40px 64px}
+@media(max-width:640px){header .w{flex-wrap:wrap;gap:0 16px;padding-top:12px}nav{width:100%;height:44px;gap:24px}main{padding-block:24px 48px}}
+</style>
+<header><div class="w"><span class="brand">Rescue League</span><nav id="nav" aria-label="Main"><button data-view="play">Play</button><button data-view="table">Standings</button><button data-view="judges">For judges</button></nav></div></header>
+
+<main><div class="w">
+<style>
+.lead{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 32px;align-items:start;margin-bottom:32px}.lead p{max-width:56ch;color:var(--soft)}.lead .meta{text-align:right;white-space:nowrap}.lead .meta b{display:block;font-size:24px;line-height:44px;font-weight:700}
+#grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px 24px;border:0;padding:0;margin:0}
+.pet{display:block;cursor:pointer;position:relative}.pet input{position:absolute;opacity:0;width:1px;height:1px}
+.pet .ph{aspect-ratio:4/3;transition:box-shadow .15s}.pet:hover .ph{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--mute)}
+.pet input:checked+.ph{box-shadow:0 0 0 3px var(--bg),0 0 0 6px var(--accent)}.pet input:focus-visible+.ph{outline:2px solid var(--ink);outline-offset:8px}
+.pet .r{display:flex;justify-content:space-between;gap:8px;margin-top:12px;font-weight:600}.pet input:checked~.r{color:var(--accent)}
+.bar{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--line);margin-top:40px;padding-block:16px;padding-bottom:max(16px,env(safe-area-inset-bottom,0px));display:flex;justify-content:space-between;align-items:center;gap:16px 24px;z-index:2}
+.bar .btn{flex:none;min-width:176px}
+@media(max-width:640px){.lead{grid-template-columns:minmax(0,1fr)}.lead .meta{order:-1;text-align:left;display:flex;gap:8px;color:var(--soft)}.lead .meta b{font-size:14px;line-height:21px;color:var(--ink)}#grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 16px}.bar{flex-wrap:wrap;margin-inline:-16px;padding-inline:16px;gap:8px}.bar p{font-size:14px}.bar .btn{width:100%}}
+</style>
+<section id="v-pick">
+ <div class="lead"><div><h1>Which pet goes home this week?</h1><p style="margin-top:12px">Choose one. If it is adopted by Sunday, you win its points. Pets that are harder to place are worth more.</p></div><div class="meta small num"><span class="wk"></span><b class="pt"></b></div></div>
+ <fieldset id="grid" aria-label="Pets waiting this week"></fieldset>
+ <div class="bar"><p id="chosen" aria-live="polite"></p><button class="btn" id="confirm" disabled>Choose a pet</button></div>
+</section>
+
+<style>
+#stage{display:grid;grid-template-columns:400px minmax(0,1fr);gap:24px 56px;align-items:start}#shot .ph{aspect-ratio:1}
+#stage h1{margin:4px 0 12px}
+#days{list-style:none;padding:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:32px 0}#days li{font-size:14px;color:var(--soft);padding-top:8px;border-top:4px solid var(--line);transition:border-color .3s}#days .past{border-color:var(--ink);color:var(--ink)}#days .hit{border-color:var(--accent);color:var(--accent);font-weight:600}
+#next{min-height:176px}.won{font-size:40px;font-weight:700;line-height:1.1;letter-spacing:-.022em;color:var(--accent);margin-bottom:24px}
+.seg{display:inline-grid;grid-template-columns:repeat(2,minmax(0,1fr));border:1px solid var(--line);border-radius:6px;margin:16px 0;overflow:hidden}.seg label{position:relative;cursor:pointer;padding:11px 20px;text-align:center;white-space:nowrap;font-weight:500;transition:background .15s}.seg label+label{border-left:1px solid var(--line)}.seg label:hover{background:var(--fill)}.seg input{position:absolute;opacity:0}.seg label:has(:checked){background:var(--ink);color:var(--bg)}.seg label:has(:focus-visible){outline:2px solid var(--accent);outline-offset:-4px}
+.acts{display:flex;gap:8px 24px;align-items:center;flex-wrap:wrap}
+#others{margin-top:56px;border-top:1px solid var(--line);padding-top:24px}#others ul{list-style:none;padding:0;margin-top:8px}#others li{display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:16px;align-items:center;padding-block:12px;border-bottom:1px solid var(--line)}#others .ph{width:48px;height:48px}
+@media(max-width:960px){#stage{grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:24px 32px}#stage h1{font-size:32px}#days{margin:24px 0}#others{margin-top:40px}}
+@media(max-width:640px){#stage{grid-template-columns:minmax(0,1fr)}#stage h1{font-size:30px}#shot .ph{aspect-ratio:4/3}}
+</style>
+<section id="v-week"><div id="stage"><div id="shot"></div><div><p class="soft small num"><span class="wk"></span>, <span class="pt"></span></p><h1 id="head"></h1><p class="soft" id="sub" aria-live="polite"></p><ol id="days"></ol><div id="next"></div></div></div>
+ <div id="others"><h2>What your friends picked</h2><ul id="picks"></ul></div></section>
+
+<style>
+#v-table .lead{margin-bottom:24px}table{width:100%;border-collapse:collapse}th,td{padding:16px 8px;text-align:right;border-bottom:1px solid var(--line)}th{font-size:14px;font-weight:500;color:var(--soft)}th:first-child,td:first-child{text-align:left;padding-left:0}th:last-child,td:last-child{padding-right:0;font-weight:700}tr.me td:first-child{font-weight:700}
+.empty{border-block:1px solid var(--line);padding-block:48px;max-width:none}.empty p{margin:4px 0 20px}
+.split{display:grid;grid-template-columns:304px minmax(0,1fr);gap:16px 56px;padding-block:40px;border-top:1px solid var(--line)}@media(max-width:860px){.split{grid-template-columns:minmax(0,1fr);gap:20px;padding-block:32px}}
+#tablebox+.split{border:0}
+</style>
+<section id="v-table"><div class="lead"><div><h1>Standings</h1></div></div><div id="tablebox"></div>
+ <div class="split"><h2>Play as a group</h2><div><p class="soft" style="max-width:56ch;margin-bottom:20px">Everyone in a group pays RM10 a month. After card fees, all of it buys food for pets that are still waiting. Playing on your own stays free.</p><div class="acts" id="group" aria-live="polite"></div></div></div></section>
+
+<style>
+#v-judges .lead{margin-bottom:40px}
+form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 24px;align-content:start}label.f{display:grid;gap:6px;font-size:14px;font-weight:500;align-content:start}
+.f input:not([type=range]),.f select{min-height:44px;padding:0 12px;border:1px solid var(--mute);border-radius:6px;background:var(--bg);width:100%;font-size:16px;font-weight:400;transition:border-color .15s}.f input:hover,.f select:hover{border-color:var(--ink)}.f input[aria-invalid=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}.f em{font-style:normal;font-weight:400;color:var(--accent)}
+#answer{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;padding-block:20px;border-block:1px solid var(--line);margin-bottom:32px;min-height:105px;align-items:start}#answer b{display:block;font-size:32px;line-height:1.2;font-weight:700;letter-spacing:-.02em}#answer .main b{color:var(--accent)}#answer .msg{grid-column:1/-1}
+.sk{display:block;height:32px;width:72px;border-radius:4px;background:var(--line);animation:wait 1.2s ease-in-out infinite alternate;margin-bottom:8px}
+.rows{display:grid;gap:12px}.rows>div{display:grid;grid-template-columns:120px minmax(0,1fr) 136px;gap:16px;align-items:center}.rows span:last-child{text-align:right}
+.tr{height:8px;background:var(--fill);border-radius:2px;position:relative}.tr i{position:absolute;inset:0 auto 0 0;background:var(--mute);border-radius:2px}.tr i.a{background:var(--accent)}
+.dot,.tr i.dot{position:absolute;inset:auto;top:50%;width:14px;height:14px;border-radius:50%;transform:translate(-50%,-50%);background:var(--bg);border:3px solid var(--ink)}.dot.a,.tr i.dot.a{background:var(--accent);border-color:var(--accent);width:10px;height:10px;z-index:1}
+.goal,.tr i.goal{position:absolute;inset:-5px auto;width:2px;border-radius:0;background:var(--ink)}.key{display:flex;gap:24px;margin-top:20px;color:var(--soft);font-size:14px}.key span{display:flex;align-items:center;gap:8px}.key .dot{position:static;transform:none;flex:none;display:block}.key .goal{position:static;height:16px;display:block}
+.f .top{display:flex;justify-content:space-between;gap:12px}input[type=range]{width:100%;accent-color:var(--accent);min-height:28px;margin:0;cursor:pointer}
+@media(max-width:640px){form{gap:16px}#answer{gap:12px}#answer b{font-size:24px}.rows>div{grid-template-columns:minmax(0,1fr) auto;gap:6px 12px}.rows .tr{grid-column:1/-1;grid-row:2}.rows>div{padding-bottom:8px}#calc{grid-template-columns:minmax(0,1fr)}}
+footer{border-top:1px solid var(--line);padding-block:24px}footer p{max-width:80ch}
+</style>
+<section id="v-judges"><div class="lead"><div><h1>How the points are set</h1><p style="margin-top:12px">A small model estimates each pet's chance of being adopted within a week. The lower the chance, the more points the pet is worth. It runs on the player's device, so a prediction costs nothing.</p></div></div>
+ <div class="split"><div><h2>Try a pet</h2><p class="soft small" style="margin-top:8px">Coat, size and sex use typical values.</p></div><div><div id="answer" aria-live="polite" class="num"></div><form id="petform" novalidate>
+  <label class="f">Breed<select id="n-kind"></select></label><label class="f">Health<select id="n-health"><option value="1">Healthy</option><option value="2">Minor injury</option><option value="3">Serious injury</option></select></label>
+  <label class="f">Age in months<input id="n-age" inputmode="numeric" data-max="240"></label><label class="f">Photos in the listing<input id="n-photos" inputmode="numeric" data-max="30"></label>
+  <label class="f">Vaccinated<select id="n-vac"><option value="1">Yes</option><option value="2">No</option><option value="3">Not sure</option></select></label><label class="f">Sterilised<select id="n-ster"><option value="1">Yes</option><option value="2">No</option><option value="3">Not sure</option></select></label>
+  <label class="f">Words in the description<input id="n-words" inputmode="numeric" data-max="400"></label><label class="f">Adoption fee in RM<input id="n-fee" inputmode="numeric" data-max="3000"></label></form></div></div>
+ <div class="split"><div><h2>Predicted and actual</h2><p class="soft small" style="margin-top:8px">2,817 pets from rescuers the model had never seen, in five equal groups.</p></div><div><div class="rows num small" id="calib"></div><div class="key"><span><i class="dot"></i>Predicted</span><span><i class="dot a"></i>Adopted within a week</span></div></div></div>
+ <div class="split"><div><h2>Points earned per pick</h2><p class="soft small" style="margin-top:8px">If the points are fair, every group earns about 2.</p></div><div><div class="rows num small" id="fairout"></div><div class="key"><span><i class="goal"></i>Fair</span></div><p class="soft small" style="margin-top:16px;max-width:64ch">The hardest pets earned 1.4 here and 1.9 on the larger practice set. All five results are within the range luck could give, though the hardest only just.</p></div></div>
+ <div class="split"><div><h2>Finding pets left behind</h2><p class="soft small" style="margin-top:8px">If one pet in five gets help, how many of them really waited over 100 days?</p></div><div class="rows num small" id="reach"></div></div>
+ <div class="split"><div><h2>What 1,000 players could raise</h2><p class="soft small" style="margin-top:8px">Starting values are assumptions, not results.</p></div><div><p style="margin-bottom:24px"><b class="num" id="total" style="font-size:32px;line-height:1.2;letter-spacing:-.02em"></b><br><span class="soft">a month for pets, after costs</span></p><form id="calc"></form><div class="rows num small" id="money" style="margin-top:32px"></div></div></div>
+</section>
+</div></main>
+<footer><div class="w"><p class="soft small">Prototype. Pets, photos and waiting times come from past PetFinder.my listings. Friends, payments and the exact day of adoption are simulated.</p></div></footer>
+
+<script>{
+const $=i=>document.getElementById(i),all=q=>document.querySelectorAll(q),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),rm=n=>'RM'+Math.round(n).toLocaleString('en'),pl=(n,w)=>`${n} ${w}${n===1?'':'s'}`;
+const DAYS=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],LONG=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'],WEEKS=4,NAMES=['You','Aisyah','Wei Jie','Priya'],BANDS=['the same day','1 to 7 days','8 to 30 days','31 to 90 days'];
+// Past listings the model never saw: name, dog or cat, age in months, photos, injured, predicted chance, real wait, photo number.
+const DATA=[["Lucy","c",9,5,0,0.208,4,0],
+["George","d",7,1,0,0.086,4,1],
+["Luna","c",9,3,0,0.346,1,2],
+["Isis","c",3,2,0,0.241,1,3],
+["Patch","d",36,4,0,0.053,2,4],
+["Punkie","c",2,1,0,0.35,2,5],
+["Mec","d",8,3,0,0.132,4,6],
+["Chip","d",6,4,0,0.112,3,7],
+["Bingsu","c",2,4,0,0.269,1,8],
+["Silky","d",8,3,0,0.409,1,9],
+["Kayella","c",4,5,0,0.293,3,10],
+["Mickey","c",2,3,0,0.419,4,11],
+["Angelina","d",8,8,0,0.07,3,12],
+["Runt","c",1,5,0,0.373,1,13],
+["Tiger","c",1,1,0,0.41,2,14],
+["Kelso","d",3,2,0,0.203,4,15],
+["Kiki","c",12,2,0,0.103,4,16],
+["Simba","c",26,2,0,0.235,4,17],
+["Sheno","d",7,6,0,0.051,4,18],
+["Rocky","d",8,6,0,0.183,4,19],
+["Hazel","d",2,4,0,0.242,2,20],
+["Hua","c",3,1,0,0.196,2,21],
+["Mimi","c",2,4,0,0.382,1,22],
+["Doremi","c",3,3,0,0.321,2,23],
+["Dabbie","c",2,7,0,0.286,2,24],
+["Shakira","c",5,1,0,0.121,2,25],
+["Jimmy","d",1,3,0,0.255,4,26],
+["Ramli","c",2,2,0,0.504,0,27],
+["Yota","c",4,5,0,0.362,2,28],
+["Goldie","d",14,2,0,0.107,4,29],
+["Polka","c",4,4,0,0.222,4,30],
+["Lucas","d",36,1,0,0.056,4,31],
+["Wooga","d",36,1,0,0.041,4,32],
+["Rona","d",2,6,0,0.283,3,33],
+["Mentos","c",21,6,0,0.326,3,34],
+["Inky","c",2,5,0,0.345,2,35],
+["Benji","d",24,1,0,0.303,3,36],
+["Cooper","d",5,5,0,0.144,1,37],
+["Nicky","d",8,6,0,0.198,4,38],
+["Sudin","c",2,2,0,0.481,0,39],
+["Max","d",120,4,1,0.138,4,40],
+["Lexie","d",15,5,0,0.509,1,41],
+["Libby","d",11,2,0,0.06,2,48],
+["Naranja","c",2,3,1,0.346,2,49],
+["Pixie","d",7,6,0,0.048,3,50],
+["Tommy","c",1,2,0,0.419,2,51],
+["Ricky","d",18,3,0,0.186,4,52],
+["Cher","d",36,1,0,0.301,1,53],
+["Zoey","c",2,3,1,0.427,3,54],
+["Tora","c",9,3,0,0.218,3,55],
+["Zorro","d",11,1,0,0.076,4,56],
+["Kitty","c",1,3,0,0.335,1,57],
+["Huahua","c",7,3,0,0.276,2,58],
+["Charmie","d",31,1,0,0.066,4,59],
+["Ben","c",3,3,0,0.3,4,60],
+["Tumi","c",7,4,0,0.138,3,61],
+["Bolat","c",3,5,0,0.234,3,62],
+["Jack","c",2,4,0,0.319,3,63],
+["Groo","d",5,6,0,0.093,2,64],
+["Chuweet","c",6,4,0,0.516,1,65],
+["Muffy","d",4,8,0,0.131,3,72],
+["Luffy","d",9,3,0,0.354,2,73],
+["Bobby","d",84,1,1,0.317,3,74],
+["Champion","d",4,6,1,0.171,4,75],
+["Woofy","d",2,1,0,0.268,1,76],
+["Boren","c",24,3,1,0.24,3,77],
+["Princess","d",5,6,0,0.065,4,78],
+["Kopi","c",2,2,0,0.303,2,79],
+["Jessie","d",9,4,0,0.076,2,80],
+["Marley","d",1,1,0,0.217,2,81],
+["Geebell","c",2,3,0,0.458,3,82],
+["Blue","c",2,1,0,0.358,1,83],
+["Oreo","d",36,1,0,0.105,1,90],
+["Scamp","d",120,2,1,0.258,4,91],
+["Dutch","d",18,1,0,0.311,1,92],
+["Spot","c",2,1,0,0.427,1,93],
+["Toby","c",16,5,0,0.211,3,94],
+["Charcoal","d",3,2,0,0.169,4,95],
+["Coco","d",2,1,0,0.28,2,96],
+["Lady","c",4,3,0,0.315,1,97],
+["Black","c",4,5,0,0.276,4,98],
+["Twinkle","d",14,1,0,0.073,4,99],
+["Lili","d",8,8,0,0.045,3,100],
+["Ojay","d",9,4,0,0.461,2,101],
+["Maxie","d",10,10,0,0.037,4,102],
+["Leona","c",2,1,0,0.356,2,103],
+["Mugee","c",12,1,0,0.177,2,104],
+["Pablo","c",4,4,0,0.297,3,105],
+["Diesel","d",12,2,0,0.348,2,106],
+["Kasik","c",2,14,0,0.215,3,107]];
+const PETS=DATA.map(([name,k,age,photos,hurt,ch,wait,img],id)=>({id,name,kind:k==='c'?'Cat':'Dog',age,photos,hurt,ch,wait,src:`photos/${img}.jpg`}));
+const points=c=>clamp(Math.round(2/c),2,50),worth=p=>points(p.ch),pct=v=>Math.round(v*100)+'%';
+const age=m=>m<1?'under 1 month':m<12?pl(m,'month'):pl(Math.floor(m/12),'year');
+const rnd=(...a)=>{let h=2166136261;for(const x of a){h^=x+374761393;h=Math.imul(h,16777619);h^=h>>>13;h=Math.imul(h,1274126177)}h^=h>>>16;return(h>>>0)/4294967296};
+const photo=(p,c='')=>`<span class="ph ${c}"><img src="${p.src}" alt="${c?'':p.name+', '+p.kind.toLowerCase()}"></span>`;
+document.addEventListener('load',e=>e.target.tagName==='IMG'&&e.target.parentNode.classList.add('ok'),true);
+document.addEventListener('error',e=>e.target.tagName==='IMG'&&e.target.parentNode.classList.add('bad'),true);
+
+const six=(o,w)=>[0,1,2,3,4,5].map(i=>o[w-1]*6+i);
+const season=()=>{const seed=Math.floor(Math.random()*1e9),order=[...Array(PETS.length/6).keys()].sort((a,b)=>rnd(seed,a)-rnd(seed,b)).slice(0,WEEKS);return{seed,order,week:1,phase:'pick',day:0,pets:six(order,1),sel:null,picks:[],amount:1,fed:null,hist:[],meals:0}};
+let S={v:5,view:'play',group:false,n:{kind:'307',health:'1',age:'84',photos:'1',vac:'2',ster:'2',words:'40',fee:'0'},c:{join:2,price:10,gift:1,avg:10,spons:0},...season()},timer=0;
+const save=()=>{try{localStorage.setItem('rescue-league-5',JSON.stringify(S))}catch(e){}};
+const total=i=>S.hist.reduce((a,h)=>a+h[i],0),homeDay=id=>{const w=PETS[id].wait;return w===0?1:w===1?2+Math.floor(rnd(S.seed,id)*6):0}; // the week is real, the exact day is simulated
+
+function confirm(){const by=[...S.pets].sort((a,b)=>PETS[b].ch-PETS[a].ch);S.picks=[S.sel,by[0],S.pets[Math.floor(rnd(S.seed,S.week,77)*6)],by[5]];S.phase='week';S.day=0;S.fed=null}
+function run(){clearTimeout(timer);if(S.phase!=='week')return;timer=setTimeout(()=>{S.day++;if(S.day===7){S.phase='end';S.hist.push(S.picks.map(id=>homeDay(id)?worth(PETS[id]):0))}week();save();run()},S.day?600:900)}
+
+function heads(){all('.wk').forEach(e=>e.textContent=`Week ${S.week} of ${WEEKS}`);all('.pt').forEach(e=>e.textContent=pl(total(0),'point'))}
+function pick(){$('grid').innerHTML=S.pets.map(id=>{const p=PETS[id];return `<label class="pet"><input type="radio" name="pet" id="pet-${id}" value="${id}" ${S.sel===id?'checked':''}>${photo(p)}<span class="r"><span>${p.name}</span><span class="num">${worth(p)} points</span></span><span class="soft small">${p.kind}, ${age(p.age)}${p.hurt?', injured':''}<br><span class="num">${pct(p.ch)} chance of adoption</span></span></label>`}).join('');chosen()}
+function chosen(){const p=PETS[S.sel];$('confirm').disabled=!p;$('confirm').textContent=p?`Pick ${p.name}`:'Choose a pet';$('chosen').innerHTML=p?`<b>${p.name}</b> <span class="soft num">has a ${pct(p.ch)} chance of adoption and is worth ${worth(p)} points.</span>`:'<span class="soft">You can pick one pet a week.</span>'}
+
+function week(){const p=PETS[S.picks[0]],d=homeDay(p.id),home=d&&S.day>=d,end=S.phase==='end',done=S.phase==='done',last=S.week===WEEKS;heads();
+ if($('shot').dataset.k!==S.seed+'-'+S.week){$('shot').innerHTML=photo(p);$('shot').dataset.k=S.seed+'-'+S.week}
+ $('days').innerHTML=DAYS.map((n,i)=>`<li class="${home&&d===i+1?'hit':i<S.day?'past':''}">${n}</li>`).join('');$('others').hidden=!end;
+ $('head').textContent=home?`${p.name} found a home`:end?`${p.name} is still waiting`:`Waiting with ${p.name}`;
+ $('sub').textContent=home?`Adopted on ${LONG[d-1]}.`:end?(p.wait===4?`No points this week. In real life, ${p.name} was still waiting after 100 days.`:`No points this week. In real life, ${p.name} waited ${BANDS[p.wait]}.`):`Worth ${worth(p)} points if adopted by Sunday.`;
+ const go=`<button class="btn" id="go">${last?'See the final standings':`Continue to week ${S.week+1}`}</button>`;
+ $('next').innerHTML=!end?'':home?`<p class="won num">+${worth(p)} points</p>${go}`:S.fed===null?`<h3>Help feed a pet that is still waiting?</h3><div class="seg num" role="radiogroup" aria-label="Amount">${[[1,'1 day, RM5'],[7,'1 week, RM35']].map(([v,t])=>`<label><input type="radio" name="amount" value="${v}" ${S.amount===v?'checked':''}>${t}</label>`).join('')}</div><div class="acts"><button class="btn" id="give">Give RM${S.amount*5}</button><button class="link" id="skip">Not this time</button></div>`
+  :`${S.fed?`<h3>Thank you. You paid for ${S.fed===1?'one day':'one week'} of food.</h3><p class="soft small" style="margin:4px 0 20px">Simulated. No money was taken.</p>`:''}${go}`;
+ if(end)$('picks').innerHTML=[1,2,3].map(i=>{const q=PETS[S.picks[i]],g=S.hist[S.week-1][i];return `<li>${photo(q,'sm')}<span><b>${NAMES[i]}</b><br><span class="soft small">${q.name}, ${q.kind.toLowerCase()}</span></span><span class="num ${g?'':'soft'}">${g?`+${g} points`:'Still waiting'}</span></li>`}).join('')}
+
+function table(){const done=S.phase==='done',H=S.hist,o=[0,1,2,3].sort((a,b)=>total(b)-total(a)),top=total(o[0]),tie=o.filter(i=>total(i)===top);
+ document.querySelector('#v-table .lead div').innerHTML=done?`<h1>${tie.length>1?(tie.includes(0)?'You tied for first':'First place is tied'):o[0]?`${NAMES[o[0]]} won this season`:'You won this season'}</h1><p style="margin:12px 0 20px">You scored ${pl(total(0),'point')} and paid for ${pl(S.meals,'day')} of food.</p><button class="btn" id="again">Start a new season</button>`:'<h1>Standings</h1>';
+ $('tablebox').innerHTML=H.length?`<table class="num"><thead><tr><th>Player</th>${[1,2,3,4].map(w=>`<th><span aria-label="Week ${w}">W${w}</span></th>`).join('')}<th>Total</th></tr></thead><tbody>${o.map(i=>`<tr class="${i?'':'me'}"><td>${NAMES[i]}</td>${[0,1,2,3].map(w=>`<td class="${H[w]&&H[w][i]?'':'soft'}">${H[w]?H[w][i]:'–'}</td>`).join('')}<td>${total(i)}</td></tr>`).join('')}</tbody></table>`
+  :'<div class="empty"><h3>No results yet</h3><p class="soft">Finish your first week to see how you compare with your friends.</p><button class="btn" data-view="play">Go to this week</button></div>';
+ const main=H.length&&!done;$('group').innerHTML=S.group?'<b>You are in a group.</b><span class="soft">Simulated. No money was taken.</span><button class="link" id="join">Leave</button>':`<button class="${main?'btn':'link'}" id="join">Start a group for RM10 a month</button>`}
+
+let AI=null;
+async function load(){$('answer').innerHTML=['Points','Adopted in a week','Waiting after 100 days'].map(t=>`<div><span class="sk"></span><span class="soft small">${t}</span></div>`).join('');
+ try{const r=await fetch('model.json');if(!r.ok)throw 0;const [m,...trees]=await r.json();AI={m,trees};check()}catch(e){$('answer').innerHTML='<div class="msg"><h3>The model did not load</h3><p class="soft">Check your connection, then try again.</p><button class="link" id="retry">Try again</button></div>'}}
+function predict(row){const x=AI.m.features.map(k=>row[k]),s=[0,0,0,0,0];AI.trees.forEach((t,i)=>{let n=t[0];while(n.length>1)n=t[x[n[0]]<=n[1]?n[2]:n[3]];s[i%5]+=n[0]});const top=Math.max(...s),e=s.map(v=>Math.exp(v-top)),z=e.reduce((a,b)=>a+b);return e.map(v=>v/z)}
+const BREEDS=[['307','Dog, mixed breed'],['141','Dog, Labrador'],['205','Dog, Shih Tzu'],['179','Dog, Poodle'],['109','Dog, Golden Retriever'],['266','Cat, domestic short hair'],['265','Cat, domestic medium hair'],['276','Cat, Maine Coon'],['285','Cat, Persian']];
+$('n-kind').innerHTML=BREEDS.map(([v,t])=>`<option value="${v}">${t}</option>`).join('');
+function check(){let ok=true;all('#petform input').forEach(e=>{const m=+e.dataset.max,bad=!/^\d+$/.test(e.value.trim())||+e.value>m;e.setAttribute('aria-invalid',bad);const n=e.nextElementSibling;if(bad&&!n)e.insertAdjacentHTML('afterend',`<em>Enter a whole number from 0 to ${m}.</em>`);if(!bad&&n)n.remove();ok=ok&&!bad});
+ if(!AI)return;if(!ok){$('answer').innerHTML='<p class="msg soft">Fix the marked field to see the result.</p>';return}
+ const v=S.n,b=+v.kind,cat=b>=241&&b<307,dom=b===265||b===266,yes=(k,n)=>+(v[k]===n),fee=Math.min(+v.fee,1000);
+ const P=predict({is_cat:+cat,age_months:Math.min(+v.age,180),very_young:+(+v.age<=2),mixed_breed:+(b===307),domestic_cat:+dom,pedigree:+!(dom||b===307),two_breeds:0,female:1,mixed_group:0,n_colors:2,color1:1,color2:7,size:2,fur:1,vaccinated:yes('vac','1'),vaccinated_unsure:yes('vac','3'),dewormed:yes('vac','1'),dewormed_unsure:yes('vac','3'),sterilized:yes('ster','1'),sterilized_unsure:yes('ster','3'),health:+v.health,quantity:1,fee,free:+(fee===0),photos:+v.photos,videos:0,has_name:1,desc_words:+v.words,breed_rate:AI.m.breed[b]??AI.m.base}),c=P[0]+P[1];
+ $('answer').innerHTML=`<div class="main"><b>${points(c)}</b><span class="soft small">Points</span></div><div><b>${pct(c)}</b><span class="soft small">Adopted in a week</span></div><div><b>${pct(P[4])}</b><span class="soft small">Waiting after 100 days</span></div>`}
+const FIFTHS=[["Hardest", 0.085, 0.062, 1.41], ["Hard", 0.161, 0.146, 1.8], ["Middle", 0.234, 0.24, 2.06], ["Easy", 0.306, 0.291, 1.89], ["Easiest", 0.421, 0.395, 1.89]],row=(n,t,v)=>`<div><span>${n}</span><span class="tr">${t}</span><span>${v}</span></div>`;
+$('calib').innerHTML=FIFTHS.map(([n,s,w])=>row(n,`<i class="dot" style="left:${s*200}%"></i><i class="dot a" style="left:${w*200}%"></i>`,`${pct(s)} and ${pct(w)}`)).join('');
+$('fairout').innerHTML=FIFTHS.map(([n,,,p])=>row(n,`<i class="a" style="width:${p/3*100}%"></i><i class="goal" style="left:66.7%"></i>`,p.toFixed(1))).join('');
+$('reach').innerHTML=[["Our model", 0.634], ["Oldest first", 0.469], ["Random", 0.31]].map(([n,v],i)=>row(n,`<i class="${i?'':'a'}" style="width:${v*100}%"></i>`,pct(v))).join('');
+const SL=[['join','Players in a group',0,10,.5,v=>v+'%'],['price','Group fee a month',5,30,1,v=>'RM'+v],['gift','Players who give extra',0,10,.5,v=>v+'%'],['avg','Average extra gift',5,50,5,v=>'RM'+v],['spons','Sponsor a month',0,1000,50,v=>'RM'+v]];
+$('calc').innerHTML=SL.map(([k,l,a,b,s])=>`<label class="f"><span class="top"><span>${l}</span><output class="num" id="o-${k}"></output></span><input type="range" id="c-${k}" min="${a}" max="${b}" step="${s}"></label>`).join('');
+function money(){const c=S.c,a=10*c.join*c.price,g=10*c.gift*c.avg,cost=20+(a+g)*.04,t=a+g+c.spons-cost,m=Math.max(a,g,c.spons,cost,1);SL.forEach(([k,,,,,f])=>{$('o-'+k).textContent=f(c[k]);$('c-'+k).value=c[k]});$('total').textContent=(t<0?'−':'')+rm(Math.abs(t));
+ $('money').innerHTML=[['Group fees',a],['Extra gifts',g],['Sponsor',c.spons],['Hosting and fees',cost]].map(([n,v],i)=>row(n,`<i class="${i<3?'a':''}" style="width:${v/m*100}%"></i>`,(i<3?'':'−')+rm(v))).join('')}
+
+function view(){const p=S.view==='play';$('v-pick').hidden=!(p&&S.phase==='pick');$('v-week').hidden=!(p&&(S.phase==='week'||S.phase==='end'));$('v-table').hidden=!(S.view==='table'||p&&S.phase==='done');$('v-judges').hidden=S.view!=='judges';
+ all('#nav button').forEach(b=>b.dataset.view===S.view?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));heads();table()}
+function draw(){view();if(S.phase==='pick')pick();else if(S.phase!=='done')week()}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;let top=false;
+ if(b.dataset.view){S.view=b.dataset.view;view();top=true}
+ else if(b.id==='confirm'){confirm();draw();run();top=true}
+ else if(b.id==='give'){S.fed=S.amount;S.meals+=S.amount;week();$('go').focus({preventScroll:true})}
+ else if(b.id==='skip'){S.fed=0;week();$('go').focus({preventScroll:true})}
+ else if(b.id==='go'){if(S.week===WEEKS)S.phase='done';else Object.assign(S,{week:S.week+1,phase:'pick',day:0,pets:six(S.order,S.week+1),sel:null,picks:[],fed:null,amount:1});draw();top=true}
+ else if(b.id==='again'){Object.assign(S,season(),{view:'play'});draw();top=true}
+ else if(b.id==='join'){S.group=!S.group;table()}
+ else if(b.id==='retry')load();
+ if(top)scrollTo(0,0);save()});
+document.addEventListener('input',e=>{const t=e.target,[a,k]=t.id.split('-');if(t.name==='pet'){S.sel=+t.value;chosen()}else if(t.name==='amount'){S.amount=+t.value;$('give').textContent=`Give RM${S.amount*5}`}else if(a==='n'){S.n[k]=t.value;check()}else if(a==='c'){S.c[k]=+t.value;money()}save()});
+$('petform').onsubmit=$('calc').onsubmit=e=>e.preventDefault();
+const boot=d=>{let s=d&&d.v===5?d:null;if(!s)try{s=JSON.parse(localStorage.getItem('rescue-league-5'))}catch(e){}if(s&&s.v===5&&s.pets?.every(i=>PETS[i]))S={...S,...s};Object.keys(S.n).forEach(k=>$('n-'+k).value=S.n[k]);draw();money();load();run()};
+window.claude?.hot?.snapshot?.(()=>S);
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
+}</script></body></html>
